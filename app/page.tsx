@@ -75,12 +75,12 @@ function HomeContent() {
             <p className="text-[#A8A298]">{t.packages.subtitle}</p>
           </div>
           <div className="flex flex-col lg:flex-row gap-8">
-            <div className="flex-1">
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
+            <div className="flex-1 min-w-0">
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
                 {DIAMOND_PACKAGES.map((pkg, idx) => (
                   <div
                     key={pkg.id}
-                    className={idx === DIAMOND_PACKAGES.length - 1 ? 'col-span-2 md:col-span-3' : ''}
+                    className={`min-w-0 ${idx === DIAMOND_PACKAGES.length - 1 ? 'col-span-2 md:col-span-3' : ''}`}
                   >
                     <PackageCard pkg={pkg} selected={selectedPackage?.id === pkg.id} onSelect={handlePackageSelect} />
                   </div>
