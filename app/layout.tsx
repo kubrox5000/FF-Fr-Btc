@@ -80,6 +80,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const initialPixelId = siteSettings.fbPixelId || process.env.NEXT_PUBLIC_FB_PIXEL_ID || '';
   const initialGoogleAdsId = siteSettings.googleAdsId || process.env.NEXT_PUBLIC_GOOGLE_ADS_ID || '';
   const initialGoogleAdsLabel = siteSettings.googleAdsConversionLabel || process.env.NEXT_PUBLIC_GOOGLE_ADS_LABEL || '';
+  const initialGoogleTagId = siteSettings.googleTagId || process.env.NEXT_PUBLIC_GOOGLE_TAG_ID || '';
   const initialTikTokPixelId = siteSettings.tiktokPixelId || process.env.NEXT_PUBLIC_TIKTOK_PIXEL_ID || '';
   return (
     <html lang={initialGeo.language === 'pt' ? 'pt-BR' : initialGeo.language} dir={dir}>
@@ -102,6 +103,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <AdPixels
           initialGoogleAdsId={initialGoogleAdsId}
           initialGoogleAdsLabel={initialGoogleAdsLabel}
+          initialGoogleTagId={initialGoogleTagId}
           initialTikTokPixelId={initialTikTokPixelId}
         />
       </body>

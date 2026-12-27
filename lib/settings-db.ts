@@ -17,6 +17,7 @@ export interface SiteSettings {
   fbPixelId: string;
   googleAdsId: string;
   googleAdsConversionLabel: string;
+  googleTagId: string;
   tiktokPixelId: string;
   telegramAccounts: TelegramAccount[];
   siteName: string;
@@ -42,6 +43,7 @@ export const DEFAULTS: SiteSettings = {
   fbPixelId: '',
   googleAdsId: '',
   googleAdsConversionLabel: '',
+  googleTagId: '',
   tiktokPixelId: '',
   telegramAccounts: [{ botToken: '', chatId: '', label: 'الحساب الرئيسي' }],
   siteName: 'FF Diamond',

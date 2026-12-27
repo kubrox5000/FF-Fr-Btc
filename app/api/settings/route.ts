@@ -50,6 +50,13 @@ function extractGoogleAdsLabel(raw: string): string {
   return cleaned.length >= 4 ? cleaned : '';
 }
 
+function extractGoogleTagId(raw: string): string {
+  const input = raw.trim();
+  if (!input) return '';
+  const match = input.match(/\b((?:G|GT|GTM)-[A-Z0-9]{4,16})\b/i);
+  return match ? match[1].toUpperCase() : '';
+}
+
 function extractTikTokPixelId(raw: string): string {
   const input = raw.trim();
   if (!input) return '';
@@ -65,6 +72,7 @@ export async function GET() {
     fbPixelId:     s.fbPixelId,
     googleAdsId:   s.googleAdsId ?? '',
     googleAdsConversionLabel: s.googleAdsConversionLabel ?? '',
+    googleTagId:   s.googleTagId ?? '',
     tiktokPixelId: s.tiktokPixelId ?? '',
     siteName:      s.siteName,
     logoUrl:       s.logoUrl,
@@ -120,6 +128,7 @@ export async function POST(req: NextRequest) {
       fbPixelId:        body.fbPixelId !== undefined ? extractMetaPixelId(body.fbPixelId) : current.fbPixelId,
       googleAdsId:      body.googleAdsId !== undefined ? extractGoogleAdsId(body.googleAdsId) : (current.googleAdsId ?? ''),
       googleAdsConversionLabel: body.googleAdsConversionLabel !== undefined ? extractGoogleAdsLabel(body.googleAdsConversionLabel) : (current.googleAdsConversionLabel ?? ''),
+      googleTagId:      body.googleTagId !== undefined ? extractGoogleTagId(body.googleTagId) : (current.googleTagId ?? ''),
       tiktokPixelId:    body.tiktokPixelId !== undefined ? extractTikTokPixelId(body.tiktokPixelId) : (current.tiktokPixelId ?? ''),
       telegramAccounts: merged,
       siteName:      (body.siteName  ?? current.siteName)  || DEFAULTS.siteName,

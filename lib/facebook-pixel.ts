@@ -24,6 +24,8 @@ declare global {
       ) => void;
     };
     __ffGoogleAdsConfig?: { id: string; label: string };
+    __ffConfiguredGtagIds?: string[];
+    __ffLoadedGtmId?: string;
   }
 }
 
@@ -99,9 +101,25 @@ export function flushPendingTikTokEvents(): void {
   }
 }
 
+function pushGtmDataLayerEvent(args: unknown[]): void {
+  if (typeof window === 'undefined' || !window.__ffLoadedGtmId) return;
+  if (args[0] !== 'event' || typeof args[1] !== 'string') return;
+  const params =
+    args[2] && typeof args[2] === 'object' ? (args[2] as Record<string, unknown>) : {};
+  window.dataLayer = window.dataLayer || [];
+  window.dataLayer.push({
+    event: args[1],
+    ...params,
+  });
+}
+
 function sendGtag(args: unknown[]): void {
   if (typeof window === 'undefined') return;
   if (typeof window.gtag !== 'function') {
+    if (window.__ffLoadedGtmId) {
+      pushGtmDataLayerEvent(args);
+      return;
+    }
     _pendingGtag.push(args);
     return;
   }
@@ -163,14 +181,30 @@ function shouldFireAd(key?: string): boolean {
 // ── Public helpers ──────────────────────────────────────────────
 
 /**
- * PageView — fired automatically on initial load and on SPA route changes.
+ * Individual platform PageView helpers so each pixel component tracks
+ * SPA navigations independently without coupling to Meta's fbq state.
+ */
+export function trackMetaPageView(): void {
+  fire('PageView');
+}
+
+export function trackGoogleAdsPageView(pagePath?: string): void {
+  if (typeof window === 'undefined') return;
+  sendGtag(['event', 'page_view', { page_path: pagePath ?? window.location.pathname }]);
+}
+
+export function trackTikTokPageView(): void {
+  if (typeof window === 'undefined') return;
+  sendTikTok('PageView', {}, genEventId('tt_pv'));
+}
+
+/**
+ * PageView — fires across all active pixels (Meta, Google Ads, TikTok).
  */
 export function trackPageView(): void {
-  fire('PageView');
-  if (typeof window !== 'undefined') {
-    sendGtag(['event', 'page_view', { page_path: window.location.pathname }]);
-    sendTikTok('PageView', {}, genEventId('tt_pv'));
-  }
+  trackMetaPageView();
+  trackGoogleAdsPageView();
+  trackTikTokPageView();
 }
 
 /**

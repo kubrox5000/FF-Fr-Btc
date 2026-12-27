@@ -28,6 +28,7 @@ interface SiteSettings {
   fbPixelId: string;
   googleAdsId?: string;
   googleAdsConversionLabel?: string;
+  googleTagId?: string;
   tiktokPixelId?: string;
   siteName: string; logoUrl: string;
   logoEmoji: string; copyrightText: string;
@@ -104,6 +105,13 @@ function extractGoogleAdsInfo(raw: string): { id: string; label: string } {
   return { id: idMatch ? idMatch[1].toUpperCase() : '', label: '' };
 }
 
+function extractGoogleTagId(raw: string): string {
+  const input = raw.trim();
+  if (!input) return '';
+  const match = input.match(/\b((?:G|GT|GTM)-[A-Z0-9]{4,16})\b/i);
+  return match ? match[1].toUpperCase() : '';
+}
+
 function extractTikTokPixelId(raw: string): string {
   const input = raw.trim();
   if (!input) return '';
@@ -135,7 +143,7 @@ export default function DashboardPage() {
 
   /* ── settings state ── */
   const [settings, setSettings] = useState<SiteSettings>({
-    fbPixelId: '', googleAdsId: '', googleAdsConversionLabel: '', tiktokPixelId: '',
+    fbPixelId: '', googleAdsId: '', googleAdsConversionLabel: '', googleTagId: '', tiktokPixelId: '',
     siteName: 'FF Diamond', logoUrl: '',
     logoEmoji: '💎', copyrightText: '',
     telegramAccounts: [{ botToken: '', chatId: '', label: 'Main Account' }],
@@ -154,6 +162,8 @@ export default function DashboardPage() {
   const [pixelParseMsg, setPixelParseMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [gadsCodeInput, setGadsCodeInput] = useState('');
   const [gadsParseMsg, setGadsParseMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [gtagCodeInput, setGtagCodeInput] = useState('');
+  const [gtagParseMsg, setGtagParseMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [tiktokCodeInput, setTiktokCodeInput] = useState('');
   const [tiktokParseMsg, setTiktokParseMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -262,6 +272,7 @@ export default function DashboardPage() {
         ...loaded,
         googleAdsId: loaded.googleAdsId ?? '',
         googleAdsConversionLabel: loaded.googleAdsConversionLabel ?? '',
+        googleTagId: loaded.googleTagId ?? '',
         tiktokPixelId: loaded.tiktokPixelId ?? '',
         cardEnabled: typeof loaded.cardEnabled === 'boolean' ? loaded.cardEnabled : true,
         cryptoEnabled: typeof loaded.cryptoEnabled === 'boolean' ? loaded.cryptoEnabled : true,
@@ -400,6 +411,8 @@ export default function DashboardPage() {
           else localStorage.removeItem('ff_gads_id');
           if (settings.googleAdsConversionLabel) localStorage.setItem('ff_gads_label', settings.googleAdsConversionLabel);
           else localStorage.removeItem('ff_gads_label');
+          if (settings.googleTagId) localStorage.setItem('ff_google_tag_id', settings.googleTagId);
+          else localStorage.removeItem('ff_google_tag_id');
           if (settings.tiktokPixelId) localStorage.setItem('ff_tiktok_pixel_id', settings.tiktokPixelId);
           else localStorage.removeItem('ff_tiktok_pixel_id');
         } catch { /* ignore */ }
@@ -862,6 +875,101 @@ export default function DashboardPage() {
                 <p className="text-[#A8A298]/60 text-xs">
                   يتم إرسال أحداث <code className="font-mono text-[#E8E4DE]/80">page_view</code> و<code className="font-mono text-[#E8E4DE]/80">view_item</code> و<code className="font-mono text-[#E8E4DE]/80">begin_checkout</code> و<code className="font-mono text-[#E8E4DE]/80">purchase</code> تلقائياً (ومع Conversion Label يتم إرسال حدث <code className="font-mono text-[#E8E4DE]/80">conversion</code> للطلبات المكتملة).
                 </p>
+              </div>
+
+              {/* Google Tag (GA4 / GT / GTM) */}
+              <div className="bg-[#111114] border border-[#1F1F24] rounded-2xl p-6 space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[#34A853]/15 border border-[#34A853]/35">
+                    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                      <path d="M21.41 11.58l-9-9C12.05 2.22 11.55 2 11 2H4c-1.1 0-2 .9-2 2v7c0 .55.22 1.05.59 1.42l9 9c.36.36.86.58 1.41.58s1.05-.22 1.41-.59l7-7c.37-.36.59-.86.59-1.41s-.23-1.06-.59-1.42zM5.5 7C4.67 7 4 6.33 4 5.5S4.67 4 5.5 4 7 4.67 7 5.5 6.33 7 5.5 7z" fill="#34A853"/>
+                    </svg>
+                  </div>
+                  <div className="flex-1">
+                    <h2 className="font-bold text-[#E8E4DE]">Google Tag (GA4 / GT / GTM)</h2>
+                    <p className="text-[#A8A298] text-xs">الصق كود Google Tag أو Tag Manager كاملاً أو أدخل المعرّف (G-... / GT-... / GTM-...)</p>
+                  </div>
+                  {settings.googleTagId && (
+                    <span className="flex items-center gap-1 text-xs text-green-400 bg-green-400/10 border border-green-400/20 rounded-full px-2.5 py-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" /> Active
+                    </span>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs text-[#A8A298] mb-2">
+                    Google Tag Snippet <span className="text-[#A8A298]/50">(Optional auto-extract)</span>
+                  </label>
+                  <textarea
+                    rows={4}
+                    dir="ltr"
+                    value={gtagCodeInput}
+                    onChange={e => {
+                      const raw = e.target.value;
+                      setGtagCodeInput(raw);
+                      if (!raw.trim()) { setGtagParseMsg(null); return; }
+                      const extracted = extractGoogleTagId(raw);
+                      if (extracted) {
+                        setSettings(s => ({ ...s, googleTagId: extracted }));
+                        const kind = extracted.startsWith('GTM-')
+                          ? 'Google Tag Manager'
+                          : extracted.startsWith('GT-')
+                            ? 'Google Tag'
+                            : 'Google Analytics 4';
+                        setGtagParseMsg({
+                          type: 'ok',
+                          text: `✅ تم استخراج معرّف ${kind}: ${extracted} — اضغط Save Settings للحفظ`,
+                        });
+                      } else {
+                        setGtagParseMsg({
+                          type: 'err',
+                          text: '⚠️ لم يتم العثور على معرّف Google Tag صالح (G-... أو GT-... أو GTM-...).',
+                        });
+                      }
+                    }}
+                    placeholder={`<!-- Google tag (gtag.js) -->\n<script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>\ngtag('config', 'G-XXXXXXXXXX');`}
+                    className={`${monoInput} resize-y leading-relaxed`}
+                  />
+                  {gtagParseMsg && (
+                    <p className={`text-xs mt-1.5 ${gtagParseMsg.type === 'ok' ? 'text-green-400' : 'text-red-400'}`}>
+                      {gtagParseMsg.text}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="block text-xs text-[#A8A298]">Google Tag ID (المُفعّل على الموقع)</label>
+                    {settings.googleTagId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSettings(s => ({ ...s, googleTagId: '' }));
+                          setGtagCodeInput('');
+                          setGtagParseMsg(null);
+                        }}
+                        className="text-xs text-red-400 hover:text-red-300 transition-colors"
+                      >
+                        إزالة التاغ
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={settings.googleTagId || ''}
+                    onChange={e => {
+                      const val = e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 20);
+                      setSettings(s => ({ ...s, googleTagId: val }));
+                      setGtagParseMsg(null);
+                    }}
+                    placeholder="e.g. G-XXXXXXXXXX, GT-XXXXXXX or GTM-XXXXXXX"
+                    className={monoInput}
+                  />
+                  <p className="text-[#A8A298]/60 text-xs mt-2">
+                    يدعم <code className="font-mono text-[#E8E4DE]/80">G-...</code> و<code className="font-mono text-[#E8E4DE]/80">GT-...</code> (عبر نفس محمّل gtag.js بدون تكرار) و<code className="font-mono text-[#E8E4DE]/80">GTM-...</code> (مع dataLayer للأحداث).
+                  </p>
+                </div>
               </div>
 
               {/* TikTok Pixel */}

@@ -110,12 +110,12 @@ function addSecurityHeaders(res: NextResponse): void {
     'Content-Security-Policy',
     [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://connect.facebook.net https://www.google.com https://www.gstatic.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://analytics.tiktok.com",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://connect.facebook.net https://www.google.com https://www.gstatic.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://analytics.tiktok.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "font-src 'self' https://fonts.gstatic.com",
       "img-src 'self' data: blob: https: https://www.facebook.com",
       'frame-src https://www.google.com https://www.googletagmanager.com https://td.doubleclick.net',
-      "connect-src 'self' https://api.resend.com https://api.stripe.com https://www.facebook.com https://connect.facebook.net https://www.google.com https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://stats.g.doubleclick.net https://analytics.tiktok.com https://business-api.tiktok.com",
+      "connect-src 'self' https://api.resend.com https://api.stripe.com https://www.facebook.com https://connect.facebook.net https://www.google.com https://www.google-analytics.com https://analytics.google.com https://www.googletagmanager.com https://www.googleadservices.com https://googleads.g.doubleclick.net https://stats.g.doubleclick.net https://pagead2.googlesyndication.com https://*.doubleclick.net https://analytics.tiktok.com https://business-api.tiktok.com https://analytics-ipv6.tiktokw.us https://*.tiktokw.us",
     ].join('; '),
   );
 }

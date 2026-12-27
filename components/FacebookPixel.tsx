@@ -3,7 +3,7 @@
 import Script from 'next/script';
 import { useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
-import { flushPendingPixelEvents, trackPageView } from '@/lib/facebook-pixel';
+import { flushPendingPixelEvents, trackMetaPageView } from '@/lib/facebook-pixel';
 import { getClientSettings } from '@/lib/settings-client';
 
 const CACHE_KEY = 'ff_pixel_id';
@@ -95,7 +95,7 @@ export default function FacebookPixel({ initialPixelId = '' }: { initialPixelId?
       initialPathRef.current = false;
       return;
     }
-    trackPageView();
+    trackMetaPageView();
   }, [pathname, pixelId]);
 
   if (!isValidPixelId(pixelId)) return null;

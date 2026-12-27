@@ -7,15 +7,19 @@ import {
   flushPendingGoogleAdsEvents,
   flushPendingTikTokEvents,
   setActiveGoogleAdsConfig,
+  trackGoogleAdsPageView,
+  trackTikTokPageView,
 } from '@/lib/facebook-pixel';
 import { getClientSettings } from '@/lib/settings-client';
 
 const GADS_ID_KEY = 'ff_gads_id';
 const GADS_LABEL_KEY = 'ff_gads_label';
+const GTAG_ID_KEY = 'ff_google_tag_id';
 const TIKTOK_ID_KEY = 'ff_tiktok_pixel_id';
 
 const GADS_ID_RE = /^AW-\d{6,15}$/;
 const GADS_LABEL_RE = /^[A-Za-z0-9_-]{4,40}$/;
+const GTAG_ID_RE = /^(?:G|GT|GTM)-[A-Z0-9]{4,16}$/;
 const TIKTOK_ID_RE = /^[A-Za-z0-9]{10,32}$/;
 
 function validGadsId(v: string | null | undefined): string {
@@ -28,24 +32,52 @@ function validGadsLabel(v: string | null | undefined): string {
   return GADS_LABEL_RE.test(clean) ? clean : '';
 }
 
+function validGoogleTagId(v: string | null | undefined): string {
+  const clean = v?.trim().toUpperCase() || '';
+  return GTAG_ID_RE.test(clean) ? clean : '';
+}
+
 function validTikTokId(v: string | null | undefined): string {
   const clean = v?.trim().toUpperCase() || '';
   return TIKTOK_ID_RE.test(clean) ? clean : '';
 }
 
+function isGtmId(id: string): boolean {
+  return id.startsWith('GTM-');
+}
+
+function isGtagMeasurementId(id: string): boolean {
+  return id.startsWith('G-') || id.startsWith('GT-');
+}
+
+function ensureGtagConfigured(id: string): void {
+  if (typeof window === 'undefined' || !id || typeof window.gtag !== 'function') return;
+  const list = (window.__ffConfiguredGtagIds = window.__ffConfiguredGtagIds || []);
+  if (list.includes(id)) return;
+  list.push(id);
+  try {
+    window.gtag('config', id);
+  } catch {
+    /* ignore */
+  }
+}
+
 interface AdPixelsProps {
   initialGoogleAdsId?: string;
   initialGoogleAdsLabel?: string;
+  initialGoogleTagId?: string;
   initialTikTokPixelId?: string;
 }
 
 export default function AdPixels({
   initialGoogleAdsId = '',
   initialGoogleAdsLabel = '',
+  initialGoogleTagId = '',
   initialTikTokPixelId = '',
 }: AdPixelsProps) {
   const [gadsId, setGadsId] = useState(() => validGadsId(initialGoogleAdsId));
   const [gadsLabel, setGadsLabel] = useState(() => validGadsLabel(initialGoogleAdsLabel));
+  const [googleTagId, setGoogleTagId] = useState(() => validGoogleTagId(initialGoogleTagId));
   const [tiktokId, setTiktokId] = useState(() => validTikTokId(initialTikTokPixelId));
   const pathname = usePathname();
   const initialPathRef = useRef(true);
@@ -53,6 +85,7 @@ export default function AdPixels({
   useEffect(() => {
     const initG = validGadsId(initialGoogleAdsId);
     const initL = validGadsLabel(initialGoogleAdsLabel);
+    const initTag = validGoogleTagId(initialGoogleTagId);
     const initT = validTikTokId(initialTikTokPixelId);
 
     if (initG) {
@@ -74,6 +107,16 @@ export default function AdPixels({
       } catch { /* ignore */ }
     }
 
+    if (initTag) {
+      setGoogleTagId(initTag);
+      try { localStorage.setItem(GTAG_ID_KEY, initTag); } catch { /* ignore */ }
+    } else {
+      try {
+        const cachedTag = validGoogleTagId(localStorage.getItem(GTAG_ID_KEY));
+        if (cachedTag) setGoogleTagId(cachedTag);
+      } catch { /* ignore */ }
+    }
+
     if (initT) {
       setTiktokId(initT);
       try { localStorage.setItem(TIKTOK_ID_KEY, initT); } catch { /* ignore */ }
@@ -92,10 +135,12 @@ export default function AdPixels({
           if (cancelled || !d) return;
           const nextG = validGadsId(d.googleAdsId);
           const nextL = validGadsLabel(d.googleAdsConversionLabel);
+          const nextTag = validGoogleTagId(d.googleTagId);
           const nextT = validTikTokId(d.tiktokPixelId);
 
           setGadsId(nextG);
           setGadsLabel(nextL);
+          setGoogleTagId(nextTag);
           setTiktokId(nextT);
 
           try {
@@ -103,6 +148,8 @@ export default function AdPixels({
             else localStorage.removeItem(GADS_ID_KEY);
             if (nextL) localStorage.setItem(GADS_LABEL_KEY, nextL);
             else localStorage.removeItem(GADS_LABEL_KEY);
+            if (nextTag) localStorage.setItem(GTAG_ID_KEY, nextTag);
+            else localStorage.removeItem(GTAG_ID_KEY);
             if (nextT) localStorage.setItem(TIKTOK_ID_KEY, nextT);
             else localStorage.removeItem(TIKTOK_ID_KEY);
           } catch { /* ignore */ }
@@ -115,31 +162,42 @@ export default function AdPixels({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [initialGoogleAdsId, initialGoogleAdsLabel, initialTikTokPixelId]);
+  }, [initialGoogleAdsId, initialGoogleAdsLabel, initialGoogleTagId, initialTikTokPixelId]);
+
+  const gtmId = isGtmId(googleTagId) ? googleTagId : '';
+  const gaOrGtId = isGtagMeasurementId(googleTagId) ? googleTagId : '';
+  const primaryGtagId = gadsId || gaOrGtId;
+  const gtagIds = [gadsId, gaOrGtId].filter(Boolean);
 
   useEffect(() => {
     setActiveGoogleAdsConfig(gadsId, gadsLabel);
   }, [gadsId, gadsLabel]);
 
-  // Flush queued Google Ads events once gtag is available
   useEffect(() => {
-    if (!gadsId) return;
-    if (typeof window !== 'undefined' && typeof window.gtag === 'function') {
+    if (typeof window === 'undefined') return;
+    window.__ffLoadedGtmId = gtmId || undefined;
+  }, [gtmId]);
+
+  // Configure any newly added gtag IDs & flush queued events once gtag is available
+  useEffect(() => {
+    if (!primaryGtagId) return;
+    const syncGtag = () => {
+      if (typeof window === 'undefined' || typeof window.gtag !== 'function') return false;
+      gtagIds.forEach(ensureGtagConfigured);
       flushPendingGoogleAdsEvents();
-      return;
-    }
+      return true;
+    };
+    if (syncGtag()) return;
     const poll = window.setInterval(() => {
-      if (typeof window.gtag === 'function') {
-        flushPendingGoogleAdsEvents();
-        window.clearInterval(poll);
-      }
+      if (syncGtag()) window.clearInterval(poll);
     }, 150);
     const stop = window.setTimeout(() => window.clearInterval(poll), 5000);
     return () => {
       window.clearInterval(poll);
       window.clearTimeout(stop);
     };
-  }, [gadsId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [primaryGtagId, gadsId, gaOrGtId]);
 
   // Flush queued TikTok events once ttq is available
   useEffect(() => {
@@ -161,48 +219,87 @@ export default function AdPixels({
     };
   }, [tiktokId]);
 
-  // Note: SPA route-change PageView for Google Ads & TikTok is triggered by FacebookPixel's route effect
-  // when FB Pixel is active; if FB Pixel is NOT active, trigger it here cleanly on navigation.
+  // Track SPA route-change PageView independently for Google Tag/Ads, GTM, and TikTok
   useEffect(() => {
-    if (!gadsId && !tiktokId) return;
+    if (!primaryGtagId && !gtmId && !tiktokId) return;
     if (initialPathRef.current) {
       initialPathRef.current = false;
       return;
     }
-    if (typeof window === 'undefined' || typeof window.fbq === 'function') return;
-    if (gadsId && typeof window.gtag === 'function') {
-      window.gtag('event', 'page_view', { page_path: pathname });
+    if (primaryGtagId || gtmId) {
+      trackGoogleAdsPageView(pathname);
     }
-    if (tiktokId && typeof window.ttq?.page === 'function') {
-      window.ttq.page();
+    if (tiktokId) {
+      trackTikTokPageView();
     }
-  }, [pathname, gadsId, tiktokId]);
+  }, [pathname, primaryGtagId, gtmId, tiktokId]);
 
-  if (!gadsId && !tiktokId) return null;
+  if (!primaryGtagId && !gtmId && !tiktokId) return null;
+
+  const initConfigLines = gtagIds
+    .map(id => `
+      if (!window.__ffConfiguredGtagIds.includes('${id}')) {
+        window.__ffConfiguredGtagIds.push('${id}');
+        gtag('config', '${id}');
+      }
+    `)
+    .join('\n');
 
   return (
     <>
-      {gadsId && (
+      {primaryGtagId && (
         <>
           <Script
-            id="google-ads-src"
+            id="google-tag-src"
             strategy="afterInteractive"
-            src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(gadsId)}`}
+            src={`https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(primaryGtagId)}`}
           />
           <Script
-            id="google-ads-init"
+            id="google-tag-init"
             strategy="afterInteractive"
-            onReady={flushPendingGoogleAdsEvents}
+            onReady={() => {
+              gtagIds.forEach(ensureGtagConfigured);
+              flushPendingGoogleAdsEvents();
+            }}
             dangerouslySetInnerHTML={{
               __html: `
                 window.dataLayer = window.dataLayer || [];
+                window.__ffConfiguredGtagIds = window.__ffConfiguredGtagIds || [];
                 function gtag(){dataLayer.push(arguments);}
                 window.gtag = window.gtag || gtag;
                 gtag('js', new Date());
-                gtag('config', '${gadsId}');
+                ${initConfigLines}
               `,
             }}
           />
+        </>
+      )}
+
+      {gtmId && (
+        <>
+          <Script
+            id="google-tag-manager-init"
+            strategy="afterInteractive"
+            dangerouslySetInnerHTML={{
+              __html: `
+                window.__ffLoadedGtmId = '${gtmId}';
+                (function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+                new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+                j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+                'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+                })(window,document,'script','dataLayer','${gtmId}');
+              `,
+            }}
+          />
+          <noscript>
+            <iframe
+              src={`https://www.googletagmanager.com/ns.html?id=${encodeURIComponent(gtmId)}`}
+              height="0"
+              width="0"
+              style={{ display: 'none', visibility: 'hidden' }}
+              title="Google Tag Manager"
+            />
+          </noscript>
         </>
       )}
 

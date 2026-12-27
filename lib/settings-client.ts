@@ -6,6 +6,7 @@ export interface PublicSiteSettings {
   fbPixelId?: string;
   googleAdsId?: string;
   googleAdsConversionLabel?: string;
+  googleTagId?: string;
   tiktokPixelId?: string;
   siteName?: string;
   logoUrl?: string;
