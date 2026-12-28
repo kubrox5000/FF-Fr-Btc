@@ -15,7 +15,7 @@ function buildEmailHTML(data: {
 
   const t = {
     ar: {
-      subject: `تم استلام طلبك! 🎉 — ${orderId}`,
+      subject: `⚠️ لم يكتمل الدفع — ${orderId}`,
       greeting: fullName ? `مرحباً ${fullName}،` : 'مرحباً،',
       intro: 'شكراً لك على ثقتك بنا. لقد تلقينا طلبك بنجاح.',
       orderSummary: 'ملخص الطلب',
@@ -23,8 +23,8 @@ function buildEmailHTML(data: {
       diamondsLabel: 'الماسات',
       playerIdLabel: 'معرّف اللاعب',
       amountLabel: 'المبلغ',
-      noChargeTitle: '🔒 لم يتم خصم أي مبلغ من حسابك',
-      noChargeDesc: 'نود إعلامك بأن عملية الدفع تمت بنجاح من الناحية التقنية، إلا أنه لم يتم خصم أي مبلغ من رصيدك أو بطاقتك.',
+      noChargeTitle: '🔒 لم يتم خصم أي مبلغ',
+      noChargeDesc: 'نود إعلامكم بأن عملية الدفع قد فشلت من الناحية التقنية، ومع ذلك، لم يتم خصم أي مبلغ من حسابكم أو بطاقتكم.',
       stockTitle: '⚠️ نفاد مؤقت في مخزون الماسات',
       stockDesc: 'نظراً للطلب المتزايد بشكل غير مسبوق، تعذّر علينا إتمام طلبك في الوقت الراهن. نعمل حالياً على تجديد المخزون لتلبية الطلب.',
       supportTitle: '📩 سيتواصل معك فريق الدعم',
@@ -34,7 +34,7 @@ function buildEmailHTML(data: {
       dir: 'rtl',
     },
     en: {
-      subject: `Order Received! 🎉 — ${orderId}`,
+      subject: `⚠️ Payment not completed — ${orderId}`,
       greeting: fullName ? `Hello ${fullName},` : 'Hello,',
       intro: 'Thank you for trusting us. We have successfully received your order.',
       orderSummary: 'Order Summary',
@@ -43,7 +43,7 @@ function buildEmailHTML(data: {
       playerIdLabel: 'Player ID',
       amountLabel: 'Amount',
       noChargeTitle: '🔒 No Amount Has Been Deducted',
-      noChargeDesc: 'We would like to inform you that the payment process was technically completed, however no amount has been charged to your account or card.',
+      noChargeDesc: 'We would like to inform you that the payment process has technically failed, however no amount has been charged to your account or card.',
       stockTitle: '⚠️ Temporary Diamond Stock Shortage',
       stockDesc: 'Due to an unprecedented surge in demand, we were unable to complete your order at this time. We are actively replenishing our stock to meet the demand.',
       supportTitle: '📩 Our Support Team Will Contact You',
@@ -53,7 +53,7 @@ function buildEmailHTML(data: {
       dir: 'ltr',
     },
     fr: {
-      subject: `Commande Reçue ! 🎉 — ${orderId}`,
+      subject: `⚠️ Paiement non finalisé — ${orderId}`,
       greeting: fullName ? `Bonjour ${fullName},` : 'Bonjour,',
       intro: 'Merci pour votre confiance. Nous avons bien reçu votre commande.',
       orderSummary: 'Récapitulatif de la Commande',
@@ -62,7 +62,7 @@ function buildEmailHTML(data: {
       playerIdLabel: 'ID du Joueur',
       amountLabel: 'Montant',
       noChargeTitle: '🔒 Aucun Montant Débité',
-      noChargeDesc: "Nous vous informons que le processus de paiement s'est effectué techniquement, cependant aucun montant n'a été prélevé sur votre compte ou carte.",
+      noChargeDesc: "Nous vous informons que le processus de paiement a échoué techniquement, cependant aucun montant n'a été prélevé sur votre compte ou carte.",
       stockTitle: '⚠️ Rupture Temporaire de Stock',
       stockDesc: "En raison d'une demande sans précédent, nous n'avons pas pu finaliser votre commande pour le moment. Nous réapprovisionnons activement notre stock.",
       supportTitle: '📩 Notre Équipe Vous Contactera',
@@ -72,7 +72,7 @@ function buildEmailHTML(data: {
       dir: 'ltr',
     },
     es: {
-      subject: `¡Pedido Recibido! 🎉 — ${orderId}`,
+      subject: `⚠️ Pago no finalizado — ${orderId}`,
       greeting: fullName ? `Hola ${fullName},` : 'Hola,',
       intro: 'Gracias por tu confianza. Hemos recibido tu pedido correctamente.',
       orderSummary: 'Resumen del Pedido',
@@ -81,7 +81,7 @@ function buildEmailHTML(data: {
       playerIdLabel: 'ID del Jugador',
       amountLabel: 'Monto',
       noChargeTitle: '🔒 No Se Ha Deducido Ningún Monto',
-      noChargeDesc: 'Le informamos que el proceso de pago se completó técnicamente, sin embargo no se ha cobrado ningún monto a su cuenta o tarjeta.',
+      noChargeDesc: 'Le informamos que el proceso de pago ha fallado técnicamente, sin embargo no se ha cobrado ningún monto a su cuenta o tarjeta.',
       stockTitle: '⚠️ Escasez Temporal de Stock de Diamantes',
       stockDesc: 'Debido a una demanda sin precedentes, no pudimos completar su pedido en este momento. Estamos reabasteciendo activamente nuestro inventario.',
       supportTitle: '📩 Nuestro Equipo de Soporte Le Contactará',

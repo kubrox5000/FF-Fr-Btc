@@ -324,11 +324,12 @@ interface PaymentModalProps {
   selectedPackage: DiamondPackage;
   playerId: string;
   initialPaymentMethod?: 'card' | 'crypto';
+  lockPaymentMethod?: boolean;
   onClose: () => void;
   onSuccess: () => void;
 }
 
-export default function PaymentModal({ selectedPackage, playerId, initialPaymentMethod = 'card', onClose, onSuccess }: PaymentModalProps) {
+export default function PaymentModal({ selectedPackage, playerId, initialPaymentMethod = 'card', lockPaymentMethod = false, onClose, onSuccess }: PaymentModalProps) {
   const { t, currencyRate, currencySymbol, currency, language, dir } = useGeo();
   const L = LABELS[language as keyof typeof LABELS] || LABELS.en;
 
@@ -867,7 +868,7 @@ export default function PaymentModal({ selectedPackage, playerId, initialPayment
             <div className="space-y-4">
 
               {/* Segmented Method Switcher */}
-              {cardEnabled && cryptoEnabled && cryptoStage !== 'verifying' && (
+              {!lockPaymentMethod && cardEnabled && cryptoEnabled && cryptoStage !== 'verifying' && (
                 <div className="grid grid-cols-2 gap-1.5 bg-[#0A0A0B] border border-[#1F1F24] rounded-2xl p-1.5">
                   <button
                     type="button"
