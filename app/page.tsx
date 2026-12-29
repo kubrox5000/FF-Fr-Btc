@@ -10,6 +10,7 @@ import WhatsAppButton from '@/components/WhatsAppButton';
 import { trackViewContent } from '@/lib/facebook-pixel';
 import { useGeo } from '@/components/GeoProvider';
 import { DIAMOND_PACKAGES, DiamondPackage } from '@/lib/packages';
+import { getClientSettings } from '@/lib/settings-client';
 
 const ReviewsSection   = dynamic(() => import('@/components/ReviewsSection'));
 const SiteComments     = dynamic(() => import('@/components/SiteComments'));
@@ -18,12 +19,33 @@ const HomeFAQ          = dynamic(() => import('@/components/HomeFAQ'));
 
 function HomeContent() {
   const [selectedPackage, setSelectedPackage] = useState<DiamondPackage | null>(null);
-  const { t, dir } = useGeo();
+  const [disabledPackageIds, setDisabledPackageIds] = useState<string[]>([]);
+  const { t, dir, language } = useGeo();
 
   // ViewContent — fire once when the packages section mounts
   useEffect(() => {
     trackViewContent({ content_name: 'Free Fire Diamonds', content_type: 'product' });
   }, []);
+
+  // Load enabled/disabled package preferences using shared deduplicated cache
+  useEffect(() => {
+    let active = true;
+    getClientSettings().then((s) => {
+      if (!active || !s) return;
+      if (Array.isArray(s.disabledPackageIds)) {
+        setDisabledPackageIds(s.disabledPackageIds);
+      }
+    });
+    return () => { active = false; };
+  }, []);
+
+  const visiblePackages = DIAMOND_PACKAGES.filter(p => !disabledPackageIds.includes(p.id));
+
+  useEffect(() => {
+    if (selectedPackage && disabledPackageIds.includes(selectedPackage.id)) {
+      setSelectedPackage(null);
+    }
+  }, [disabledPackageIds, selectedPackage]);
 
   const handlePackageSelect = (pkg: DiamondPackage) => {
     setSelectedPackage(pkg);
@@ -76,16 +98,46 @@ function HomeContent() {
           </div>
           <div className="flex flex-col lg:flex-row gap-8">
             <div className="flex-1 min-w-0">
-              <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
-                {DIAMOND_PACKAGES.map((pkg, idx) => (
-                  <div
-                    key={pkg.id}
-                    className={`min-w-0 ${idx === DIAMOND_PACKAGES.length - 1 ? 'col-span-2 md:col-span-3' : ''}`}
-                  >
-                    <PackageCard pkg={pkg} selected={selectedPackage?.id === pkg.id} onSelect={handlePackageSelect} />
-                  </div>
-                ))}
-              </div>
+              {visiblePackages.length === 0 ? (
+                <div className="bg-[#111114] border border-[#1F1F24] rounded-2xl p-8 text-center">
+                  <div className="text-4xl mb-3">📦</div>
+                  <p className="text-[#E8E4DE] font-bold text-base mb-1">
+                    {language === 'ar'
+                      ? 'لا توجد باقات متاحة حالياً'
+                      : language === 'fr'
+                        ? 'Aucun pack disponible pour le moment'
+                        : language === 'es'
+                          ? 'No hay paquetes disponibles en este momento'
+                          : language === 'pt'
+                            ? 'Nenhum pacote disponível no momento'
+                            : 'No packages are currently available'}
+                  </p>
+                  <p className="text-[#A8A298] text-xs">
+                    {language === 'ar'
+                      ? 'يرجى المحاولة مرة أخرى لاحقاً أو التواصل مع الدعم.'
+                      : language === 'fr'
+                        ? 'Veuillez réessayer plus tard ou contacter le support.'
+                        : language === 'es'
+                          ? 'Inténtalo más tarde o contacta con soporte.'
+                          : language === 'pt'
+                            ? 'Tente novamente mais tarde ou entre em contato com o suporte.'
+                            : 'Please check back later or contact support.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-3 sm:gap-4">
+                  {visiblePackages.map((pkg, idx) => {
+                    const isLast = idx === visiblePackages.length - 1;
+                    const mobileSpan = isLast && visiblePackages.length % 2 === 1 ? 'col-span-2' : '';
+                    const desktopSpan = isLast && visiblePackages.length % 3 === 1 ? 'md:col-span-3' : 'md:col-span-1';
+                    return (
+                      <div key={pkg.id} className={`min-w-0 ${mobileSpan} ${desktopSpan}`}>
+                        <PackageCard pkg={pkg} selected={selectedPackage?.id === pkg.id} onSelect={handlePackageSelect} />
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
             <div id="order-section" className="w-full lg:w-80 xl:w-96 shrink-0">
               <div className="sticky top-20">

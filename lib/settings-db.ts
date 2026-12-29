@@ -36,6 +36,7 @@ export interface SiteSettings {
   instagramUrl: string;
   cardEnabled: boolean;
   cryptoEnabled: boolean;
+  disabledPackageIds: string[];
   cryptoWallets: CryptoWalletSetting[];
 }
 
@@ -62,6 +63,7 @@ export const DEFAULTS: SiteSettings = {
   instagramUrl: '',
   cardEnabled: true,
   cryptoEnabled: true,
+  disabledPackageIds: [],
   cryptoWallets: DEFAULT_CRYPTO_WALLETS,
 };
 

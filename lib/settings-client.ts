@@ -21,6 +21,7 @@ export interface PublicSiteSettings {
   instagramUrl?: string;
   cardEnabled?: boolean;
   cryptoEnabled?: boolean;
+  disabledPackageIds?: string[];
   cryptoWallets?: CryptoWalletSetting[];
 }
 

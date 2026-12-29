@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { invalidateBrandCache } from '@/hooks/useSiteBrand';
 import { CRYPTO_ASSETS, DEFAULT_CRYPTO_WALLETS, type CryptoWalletSetting } from '@/lib/crypto';
+import { DIAMOND_PACKAGES } from '@/lib/packages';
 import { CryptoIcon } from '@/components/CryptoIcons';
 import WalletQrCard from '@/components/WalletQrCard';
 
@@ -39,6 +40,7 @@ interface SiteSettings {
   address?: string; workingHours?: string;
   cardEnabled?: boolean;
   cryptoEnabled?: boolean;
+  disabledPackageIds?: string[];
   cryptoWallets?: CryptoWalletSetting[];
 }
 type SaveStatus = 'idle' | 'saving' | 'saved' | 'error';
@@ -152,12 +154,13 @@ export default function DashboardPage() {
     whatsapp: '', phone: '', email: '', address: '', workingHours: '',
     cardEnabled: true,
     cryptoEnabled: true,
+    disabledPackageIds: [],
     cryptoWallets: DEFAULT_CRYPTO_WALLETS,
   });
   const [settingsLoading, setSettingsLoading] = useState(false);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('idle');
   const [saveErrorMsg, setSaveErrorMsg] = useState('');
-  const [toggleSaving, setToggleSaving] = useState<'card' | 'crypto' | null>(null);
+  const [toggleSaving, setToggleSaving] = useState<string | null>(null);
   const [pixelCodeInput, setPixelCodeInput] = useState('');
   const [pixelParseMsg, setPixelParseMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [gadsCodeInput, setGadsCodeInput] = useState('');
@@ -276,6 +279,7 @@ export default function DashboardPage() {
         tiktokPixelId: loaded.tiktokPixelId ?? '',
         cardEnabled: typeof loaded.cardEnabled === 'boolean' ? loaded.cardEnabled : true,
         cryptoEnabled: typeof loaded.cryptoEnabled === 'boolean' ? loaded.cryptoEnabled : true,
+        disabledPackageIds: Array.isArray(loaded.disabledPackageIds) ? loaded.disabledPackageIds : [],
         cryptoWallets: Array.isArray(loaded.cryptoWallets) && loaded.cryptoWallets.length > 0
           ? loaded.cryptoWallets
           : DEFAULT_CRYPTO_WALLETS,
@@ -336,7 +340,7 @@ export default function DashboardPage() {
 
   const persistSettingPatch = async (
     patch: Partial<SiteSettings>,
-    source: 'card' | 'crypto',
+    source: string,
     rollback: () => void,
   ) => {
     setToggleSaving(source);
@@ -388,6 +392,27 @@ export default function DashboardPage() {
     setSettings(s => ({ ...s, cryptoEnabled: next }));
     void persistSettingPatch({ cryptoEnabled: next }, 'crypto', () => {
       setSettings(s => ({ ...s, cryptoEnabled: prev }));
+    });
+  };
+
+  const handleTogglePackage = (pkgId: string) => {
+    const prev = settings.disabledPackageIds ?? [];
+    const isCurrentlyDisabled = prev.includes(pkgId);
+    const next = isCurrentlyDisabled
+      ? prev.filter(id => id !== pkgId)
+      : [...prev, pkgId];
+    setSettings(s => ({ ...s, disabledPackageIds: next }));
+    void persistSettingPatch({ disabledPackageIds: next }, `pkg:${pkgId}`, () => {
+      setSettings(s => ({ ...s, disabledPackageIds: prev }));
+    });
+  };
+
+  const handleEnableAllPackages = () => {
+    const prev = settings.disabledPackageIds ?? [];
+    if (prev.length === 0) return;
+    setSettings(s => ({ ...s, disabledPackageIds: [] }));
+    void persistSettingPatch({ disabledPackageIds: [] }, 'pkg:all', () => {
+      setSettings(s => ({ ...s, disabledPackageIds: prev }));
     });
   };
 
@@ -1134,6 +1159,85 @@ export default function DashboardPage() {
                     <p>✅ &quot;No charge&quot; notice · ✅ Stock shortage notice · ✅ Support contact notice</p>
                     <p className="text-[#A8A298]/50 pt-1">Sent automatically in the customer&apos;s language (AR / EN / FR / ES)</p>
                   </div>
+                </div>
+              </div>
+
+              {/* Diamond Packages Toggle */}
+              <div className="bg-[#111114] border border-[#F5A623]/25 rounded-2xl p-6 space-y-4">
+                <div className="flex flex-wrap items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[#F5A623]/10 border border-[#F5A623]/30 text-xl">
+                    💎
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <h2 className="font-bold text-[#E8E4DE]">إدارة الباقات (تفعيل / تعطيل)</h2>
+                    <p className="text-[#A8A298] text-xs">
+                      اختر الباقات الظاهرة للعملاء في المتجر — التغييرات تُحفظ فوراً
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-[#1A1A1F] border border-[#1F1F24] text-[#E8E4DE] tabular-nums">
+                      {DIAMOND_PACKAGES.length - (settings.disabledPackageIds ?? []).length} / {DIAMOND_PACKAGES.length} مفعّلة
+                    </span>
+                    {(settings.disabledPackageIds ?? []).length > 0 && (
+                      <button
+                        type="button"
+                        disabled={toggleSaving === 'pkg:all'}
+                        onClick={handleEnableAllPackages}
+                        className="px-3 py-1 rounded-full text-xs font-bold border border-[#F5A623]/35 bg-[#F5A623]/10 text-[#F5A623] hover:bg-[#F5A623]/20 transition-all cursor-pointer disabled:opacity-60"
+                      >
+                        {toggleSaving === 'pkg:all' ? 'جارٍ...' : 'تفعيل الكل'}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {(settings.disabledPackageIds ?? []).length === DIAMOND_PACKAGES.length && (
+                  <p className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-2">
+                    ⚠️ جميع الباقات معطّلة حالياً. قم بتفعيل باقة واحدة على الأقل حتى تظهر للعملاء.
+                  </p>
+                )}
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[420px] overflow-y-auto pr-1">
+                  {DIAMOND_PACKAGES.map((pkg) => {
+                    const enabled = !(settings.disabledPackageIds ?? []).includes(pkg.id);
+                    const savingThis = toggleSaving === `pkg:${pkg.id}` || toggleSaving === 'pkg:all';
+                    return (
+                      <div
+                        key={pkg.id}
+                        className={`bg-[#0A0A0B] border rounded-xl p-3 flex items-center justify-between gap-3 transition-colors ${
+                          enabled ? 'border-[#1F1F24]' : 'border-[#1F1F24]/60 opacity-65'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-sm font-bold text-[#E8E4DE] tabular-nums">
+                              💎 {pkg.diamonds.toLocaleString('en-US')}
+                            </span>
+                            {pkg.bonus > 0 && (
+                              <span className="text-[10px] font-bold text-green-400 bg-green-500/10 border border-green-500/25 px-1.5 py-0.5 rounded-full tabular-nums" dir="ltr">
+                                +{pkg.bonus}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-xs text-[#F5A623] font-semibold mt-0.5 tabular-nums">
+                            ${pkg.priceUSD.toFixed(2)} USD
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={savingThis}
+                          onClick={() => handleTogglePackage(pkg.id)}
+                          className={`shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition-all cursor-pointer disabled:opacity-60 ${
+                            enabled
+                              ? 'bg-green-500/15 border-green-500/30 text-green-400'
+                              : 'bg-[#1A1A1F] border-[#1F1F24] text-[#A8A298]'
+                          }`}
+                        >
+                          {savingThis ? 'جارٍ...' : enabled ? '● مفعّلة' : 'معطّلة'}
+                        </button>
+                      </div>
+                    );
+                  })}
                 </div>
               </div>
 

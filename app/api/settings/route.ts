@@ -7,6 +7,7 @@ import {
   type TelegramAccount,
 } from '@/lib/settings-db';
 import { CRYPTO_ASSETS, DEFAULT_CRYPTO_WALLETS, type CryptoWalletSetting } from '@/lib/crypto';
+import { DIAMOND_PACKAGES } from '@/lib/packages';
 
 // Re-export SiteSettings + TelegramAccount so existing imports don't break
 export type { SiteSettings, TelegramAccount };
@@ -95,6 +96,9 @@ export async function GET() {
     instagramUrl: s.instagramUrl,
     cardEnabled: s.cardEnabled ?? true,
     cryptoEnabled: s.cryptoEnabled ?? true,
+    disabledPackageIds: Array.isArray(s.disabledPackageIds)
+      ? s.disabledPackageIds.filter((id): id is string => typeof id === 'string' && DIAMOND_PACKAGES.some(p => p.id === id))
+      : [],
     cryptoWallets: Array.isArray(s.cryptoWallets) && s.cryptoWallets.length > 0
       ? s.cryptoWallets
       : DEFAULT_CRYPTO_WALLETS,
@@ -155,6 +159,16 @@ export async function POST(req: NextRequest) {
       cryptoEnabled: typeof body.cryptoEnabled === 'boolean'
         ? body.cryptoEnabled
         : (current.cryptoEnabled ?? true),
+      disabledPackageIds: Array.isArray(body.disabledPackageIds)
+        ? Array.from(
+            new Set(
+              body.disabledPackageIds.filter(
+                (id): id is string =>
+                  typeof id === 'string' && DIAMOND_PACKAGES.some(p => p.id === id)
+              )
+            )
+          )
+        : (current.disabledPackageIds ?? []),
       cryptoWallets: Array.isArray(body.cryptoWallets)
         ? body.cryptoWallets
             .filter((w): w is CryptoWalletSetting =>
